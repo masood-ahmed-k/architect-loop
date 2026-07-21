@@ -1,6 +1,6 @@
 # architect-loop
 
-A Claude Code skill for running a real, multi-week engineering project on a
+A Claude Code skill for running a real engineering project on a
 fraction of the tokens — not by making prompts terser, but by changing *who*
 does the work. The lead model (ideally Opus) never touches the mechanical
 work at all: it writes specs, dispatches Sonnet subagents to build, Haiku
