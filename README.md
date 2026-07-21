@@ -14,25 +14,97 @@ verification bar that treats a subagent's report as a claim, not a fact.
 
 This isn't a benchmark harness — it's a loop that ran a real production
 codebase (a FastAPI + Next.js SaaS backend/frontend, anonymized here) for
-about three days of continuous operation. In that window:
+about three days of continuous operation. No cherry-picking: this is one
+continuous engagement, described honestly, including the parts that went
+wrong before this loop existed to catch them.
 
-- **Shipped**: 7 product features, a retrieval/groundedness eval harness, a
-  security-hardened web-research provider (SSRF-safe fetch + extraction), a
-  full UI functionality audit with fixes, and a complete CD pipeline
-  (build → GHCR publish → SSH deploy → health-check probe).
-- **Live test suite grew 953 → 1285, all green** at every merge point — the
-  bar only ever moved up, never down.
-- **3 real bugs caught before merge** by the verification chain, not after:
-  a cache-invalidation bug, a 3-way circular import that crashed *every
-  fresh* worker process while local tests stayed green (the stale-worker
-  blind spot — see `references/anti-patterns.md`), and an RBAC gap that let
-  one persona reach a view it shouldn't have.
-- **5 usage-cap kills, 5 clean resumes.** Every single one picked back up
-  from committed work and worktree WIP with zero rework, using the
-  RESUME-after-cap-kill dispatch pattern in `references/dispatch-templates.md`.
+| Metric | Value | Note |
+|---|---|---|
+| Features shipped | 7 product features, a retrieval/groundedness eval harness, a security-hardened web-research provider (SSRF-safe fetch + extraction), a full UI functionality audit with fixes, and a complete CD pipeline (build → GHCR publish → SSH deploy → health-check probe) | one continuous ~3-day engagement |
+| Live test suite | 953 → 1285, all green at every merge point | the bar only ever moved up, never down |
+| Bugs caught before merge | 3 — a cache-invalidation bug; a 3-way circular import that crashed *every fresh* worker process while local tests stayed green (the stale-worker blind spot, see `references/anti-patterns.md`); an RBAC gap that let one persona reach a view it shouldn't have | caught by the verification chain, not after |
+| Usage-cap kills / clean resumes | 5 / 5 | every resume picked back up from committed work + worktree WIP, zero rework, using the RESUME-after-cap-kill pattern in `references/dispatch-templates.md` |
+| Duration | ~3 days of continuous operation | one engagement, not an average across several |
 
-No cherry-picking: this is one continuous engagement, described honestly,
-including the parts that went wrong before this loop existed to catch them.
+## Where the savings actually come from
+
+The loop's pitch isn't "fewer tokens." It's "the same or more total tokens,
+spent by cheaper models in contexts that don't compound." Two effects stack
+to produce the actual saving.
+
+### a. The context-compounding effect
+
+A lead session's conversation grows every turn — and the model re-reads the
+*entire* conversation on every turn, not just the new part. A cold-context
+dispatch, by contrast, pays a roughly-fixed few-KB prompt cost with nothing
+behind it to re-read.
+
+**Illustrative, not measured:** say a unit of work takes 10 back-and-forth
+turns either way, and each turn adds roughly `C` tokens of new context (tool
+output, reasoning, edits). Working it inline, the model re-reads the
+accumulated conversation every turn, so total tokens processed ≈
+`C + 2C + 3C + … + 10C` = `55C` (a triangular sum, `C·n(n+1)/2` for `n=10`).
+Dispatched, the same 10 turns run in a cold context the lead never re-reads —
+the lead only pays for the initial spec and the final report, roughly `2C`
+regardless of how many turns the dispatch itself takes internally. That's a
+>25x gap from compounding alone, before the per-token price difference
+between models is even applied. The exact multiplier depends on turn count
+and growth rate — real iterations in this engagement ran fewer, larger turns
+rather than many small ones — but the shape of the effect (cost that doesn't
+compound vs. cost that does) is the mechanism, not the specific number.
+
+### b. The price-tier effect
+
+Per-token prices differ sharply across the three tiers. Current published
+rates (Anthropic pricing page, cited below, **as of July 2026**):
+
+| Tier (role in the loop) | Model | Input $/MTok | Output $/MTok |
+|---|---|---|---|
+| Architect | Opus (current-gen, e.g. 4.5–4.8) | $5 | $25 |
+| Builder | Sonnet 5 (introductory, **through Aug 31, 2026**) | $2 | $10 |
+| Verifier | Haiku 4.5 | $1 | $5 |
+
+Ratios at today's rates: a builder (Sonnet) token costs **~2.5× less** than
+an architect (Opus) token, input or output; a verifier (Haiku) token costs
+**~5× less** than an architect token, and ~2× less than a builder token.
+Worth flagging honestly: Sonnet 5's pricing is introductory and reverts to
+$3/$15 per MTok on September 1, 2026, which narrows the Opus:Sonnet ratio to
+~1.67×. The Haiku:Opus ratio (~5×) is unaffected. Source:
+[platform.claude.com/docs/en/about-claude/pricing](https://platform.claude.com/docs/en/about-claude/pricing)
+(the current location of what redirects from `docs.claude.com/.../pricing`),
+checked July 2026 — verify against the live page before quoting these numbers
+later, since Anthropic revises pricing over time.
+
+### c. Anatomy of one loop iteration (observed)
+
+These are **observed** ranges from the real engagement in "Real numbers"
+above, not a synthetic benchmark — they vary iteration to iteration, and the
+spread reflects that, not measurement error.
+
+| Role | Model | Tokens per iteration (observed) |
+|---|---|---|
+| Builder | Sonnet | ~200K – 480K per build dispatch |
+| Verifier | Haiku | ~64K – 106K per independent verification pass |
+| Architect | Opus | low tens of thousands — spec writing, reading dispatch reports, targeted diff review of the riskiest hunks, merge commands, and its own share of re-reading the growing lead conversation |
+
+Do the arithmetic on the ranges rather than a single made-up number: at the
+*low* end of dispatch volume (200K + 64K = 264K Sonnet+Haiku tokens), the
+architect's own tokens would need to stay under ~29K for dispatched tokens to
+exceed 90% of the iteration's total — squarely inside "low tens of
+thousands." At the *high* end (480K + 106K = 586K), the architect could spend
+up to ~65K tokens and dispatched tokens would still be >90% of the total.
+Under either end of the observed range, the majority of an iteration's tokens
+were never architect tokens at all.
+
+**The honest punchline:** the loop does not reduce total tokens spent —
+running three contexts instead of one can mean *more* raw text processed for
+the same unit of work. What changes is where those tokens land: roughly 90%+
+of the volume moves to Sonnet and Haiku, priced ~2–5× cheaper per token than
+Opus at today's rates (narrowing toward ~1.7× for Sonnet after its
+introductory window closes), *and* those tokens sit in cold contexts that
+never compound the way a growing lead conversation does. Two independent
+effects stacking — cheaper tokens, non-compounding tokens — is where the real
+bill shrinks, not a reduction in total volume.
 
 ## How it works
 
@@ -71,12 +143,51 @@ rediscovering them.
 ## Install
 
 ```bash
+npx github:masood-ahmed-k/architect-loop
+```
+
+Installs straight into `~/.claude/skills/architect-loop` — cross-platform
+(Windows, macOS, Linux), no npm-registry publish required, no dependencies
+(pure Node stdlib: `fs`, `path`, `os`), no network calls beyond fetching this
+repo, no telemetry. Re-running it updates the existing install in place.
+Pass `--target <dir>` to install somewhere else instead:
+
+```bash
+npx github:masood-ahmed-k/architect-loop --target ./some/other/dir
+```
+
+### Alternative: the `skills` CLI
+
+This repo's layout — a `SKILL.md` at the repo root with valid `name` and
+`description` frontmatter — is directly compatible with
+[vercel-labs/skills](https://github.com/vercel-labs/skills), the open
+agent-skills CLI (its own docs describe root-level `SKILL.md` as one of the
+locations it discovers automatically). Verified live against this repo
+(`npx skills add masood-ahmed-k/architect-loop --list` finds it, no changes
+needed):
+
+```bash
+npx skills add masood-ahmed-k/architect-loop
+```
+
+That CLI targets 70+ agents beyond Claude Code and adds its own
+scope/agent-targeting flags — see its docs for those. One difference worth
+knowing: `skills` collects anonymous usage telemetry (disable with
+`DISABLE_TELEMETRY=1` or `DO_NOT_TRACK=1`); this repo's own
+`npx github:...` installer above makes no network call beyond fetching the
+repo and never phones home.
+
+### Manual (git clone)
+
+```bash
 git clone https://github.com/masood-ahmed-k/architect-loop.git
 cp -r architect-loop ~/.claude/skills/architect-loop
 ```
 
-Then, at the start of a lead/architect session (Opus or your strongest
-available model):
+### After installing
+
+At the start of a lead/architect session (Opus or your strongest available
+model):
 
 ```
 /architect-loop
