@@ -1,18 +1,18 @@
 # architect-loop
 
 A Claude Code skill for running a real engineering project on a
-fraction of the tokens — not by making prompts terser, but by changing *who*
+fraction of the tokens  not by making prompts terser, but by changing *who*
 does the work. The lead model (ideally Opus) never touches the mechanical
 work at all: it writes specs, dispatches Sonnet subagents to build, Haiku
 subagents to verify, reviews the riskiest hunks of the diff, and merges.
-Everything expensive about a long agentic session — re-reading a growing
+Everything expensive about a long agentic session  re-reading a growing
 conversation every turn, watching test suites scroll by, holding whole files
-in context "just in case" — gets replaced with cold-context dispatches and a
+in context "just in case"  gets replaced with cold-context dispatches and a
 verification bar that treats a subagent's report as a claim, not a fact.
 
 ## Real numbers
 
-This isn't a benchmark harness — it's a loop that ran a real production
+This isn't a benchmark harness  it's a loop that ran a real production
 codebase (a FastAPI + Next.js SaaS backend/frontend, anonymized here) for
 about three days of continuous operation. No cherry-picking: this is one
 continuous engagement, described honestly, including the parts that went
@@ -22,7 +22,7 @@ wrong before this loop existed to catch them.
 |---|---|---|
 | Features shipped | 7 product features, a retrieval/groundedness eval harness, a security-hardened web-research provider (SSRF-safe fetch + extraction), a full UI functionality audit with fixes, and a complete CD pipeline (build → GHCR publish → SSH deploy → health-check probe) | one continuous ~3-day engagement |
 | Live test suite | 953 → 1285, all green at every merge point | the bar only ever moved up, never down |
-| Bugs caught before merge | 3 — a cache-invalidation bug; a 3-way circular import that crashed *every fresh* worker process while local tests stayed green (the stale-worker blind spot, see `references/anti-patterns.md`); an RBAC gap that let one persona reach a view it shouldn't have | caught by the verification chain, not after |
+| Bugs caught before merge | 3  a cache-invalidation bug; a 3-way circular import that crashed *every fresh* worker process while local tests stayed green (the stale-worker blind spot, see `references/anti-patterns.md`); an RBAC gap that let one persona reach a view it shouldn't have | caught by the verification chain, not after |
 | Usage-cap kills / clean resumes | 5 / 5 | every resume picked back up from committed work + worktree WIP, zero rework, using the RESUME-after-cap-kill pattern in `references/dispatch-templates.md` |
 | Duration | ~3 days of continuous operation | one engagement, not an average across several |
 
@@ -34,7 +34,7 @@ to produce the actual saving.
 
 ### a. The context-compounding effect
 
-A lead session's conversation grows every turn — and the model re-reads the
+A lead session's conversation grows every turn  and the model re-reads the
 *entire* conversation on every turn, not just the new part. A cold-context
 dispatch, by contrast, pays a roughly-fixed few-KB prompt cost with nothing
 behind it to re-read.
@@ -44,13 +44,13 @@ turns either way, and each turn adds roughly `C` tokens of new context (tool
 output, reasoning, edits). Working it inline, the model re-reads the
 accumulated conversation every turn, so total tokens processed ≈
 `C + 2C + 3C + … + 10C` = `55C` (a triangular sum, `C·n(n+1)/2` for `n=10`).
-Dispatched, the same 10 turns run in a cold context the lead never re-reads —
+Dispatched, the same 10 turns run in a cold context the lead never re-reads 
 the lead only pays for the initial spec and the final report, roughly `2C`
 regardless of how many turns the dispatch itself takes internally. That's a
 >25x gap from compounding alone, before the per-token price difference
 between models is even applied. The exact multiplier depends on turn count
-and growth rate — real iterations in this engagement ran fewer, larger turns
-rather than many small ones — but the shape of the effect (cost that doesn't
+and growth rate  real iterations in this engagement ran fewer, larger turns
+rather than many small ones  but the shape of the effect (cost that doesn't
 compound vs. cost that does) is the mechanism, not the specific number.
 
 ### b. The price-tier effect
@@ -72,38 +72,38 @@ $3/$15 per MTok on September 1, 2026, which narrows the Opus:Sonnet ratio to
 ~1.67×. The Haiku:Opus ratio (~5×) is unaffected. Source:
 [platform.claude.com/docs/en/about-claude/pricing](https://platform.claude.com/docs/en/about-claude/pricing)
 (the current location of what redirects from `docs.claude.com/.../pricing`),
-checked July 2026 — verify against the live page before quoting these numbers
+checked July 2026  verify against the live page before quoting these numbers
 later, since Anthropic revises pricing over time.
 
 ### c. Anatomy of one loop iteration (observed)
 
 These are **observed** ranges from the real engagement in "Real numbers"
-above, not a synthetic benchmark — they vary iteration to iteration, and the
+above, not a synthetic benchmark  they vary iteration to iteration, and the
 spread reflects that, not measurement error.
 
 | Role | Model | Tokens per iteration (observed) |
 |---|---|---|
 | Builder | Sonnet | ~200K – 480K per build dispatch |
 | Verifier | Haiku | ~64K – 106K per independent verification pass |
-| Architect | Opus | low tens of thousands — spec writing, reading dispatch reports, targeted diff review of the riskiest hunks, merge commands, and its own share of re-reading the growing lead conversation |
+| Architect | Opus | low tens of thousands  spec writing, reading dispatch reports, targeted diff review of the riskiest hunks, merge commands, and its own share of re-reading the growing lead conversation |
 
 Do the arithmetic on the ranges rather than a single made-up number: at the
 *low* end of dispatch volume (200K + 64K = 264K Sonnet+Haiku tokens), the
 architect's own tokens would need to stay under ~29K for dispatched tokens to
-exceed 90% of the iteration's total — squarely inside "low tens of
+exceed 90% of the iteration's total  squarely inside "low tens of
 thousands." At the *high* end (480K + 106K = 586K), the architect could spend
 up to ~65K tokens and dispatched tokens would still be >90% of the total.
 Under either end of the observed range, the majority of an iteration's tokens
 were never architect tokens at all.
 
-**The honest punchline:** the loop does not reduce total tokens spent —
+**The honest punchline:** the loop does not reduce total tokens spent 
 running three contexts instead of one can mean *more* raw text processed for
 the same unit of work. What changes is where those tokens land: roughly 90%+
 of the volume moves to Sonnet and Haiku, priced ~2–5× cheaper per token than
 Opus at today's rates (narrowing toward ~1.7× for Sonnet after its
 introductory window closes), *and* those tokens sit in cold contexts that
 never compound the way a growing lead conversation does. Two independent
-effects stacking — cheaper tokens, non-compounding tokens — is where the real
+effects stacking  cheaper tokens, non-compounding tokens  is where the real
 bill shrinks, not a reduction in total volume.
 
 ## How it works
@@ -132,7 +132,7 @@ sequenceDiagram
 ```
 
 The architect never runs the test suite inline, never reads a diff line by
-line, and never reads a subagent's transcript — it reads reports and
+line, and never reads a subagent's transcript  it reads reports and
 spot-verifies one or two load-bearing claims with a cheap direct check. See
 `SKILL.md` for the full loop and `references/` for the depth: dispatch
 templates you can copy-paste and fill in, the usage-cap parking runbook, the
@@ -146,7 +146,7 @@ rediscovering them.
 npx github:masood-ahmed-k/architect-loop
 ```
 
-Installs straight into `~/.claude/skills/architect-loop` — cross-platform
+Installs straight into `~/.claude/skills/architect-loop`  cross-platform
 (Windows, macOS, Linux), no npm-registry publish required, no dependencies
 (pure Node stdlib: `fs`, `path`, `os`), no network calls beyond fetching this
 repo, no telemetry. Re-running it updates the existing install in place.
@@ -158,8 +158,8 @@ npx github:masood-ahmed-k/architect-loop --target ./some/other/dir
 
 ### Alternative: the `skills` CLI
 
-This repo's layout — a `SKILL.md` at the repo root with valid `name` and
-`description` frontmatter — is directly compatible with
+This repo's layout  a `SKILL.md` at the repo root with valid `name` and
+`description` frontmatter  is directly compatible with
 [vercel-labs/skills](https://github.com/vercel-labs/skills), the open
 agent-skills CLI (its own docs describe root-level `SKILL.md` as one of the
 locations it discovers automatically). Verified live against this repo
@@ -171,7 +171,7 @@ npx skills add masood-ahmed-k/architect-loop
 ```
 
 That CLI targets 70+ agents beyond Claude Code and adds its own
-scope/agent-targeting flags — see its docs for those. One difference worth
+scope/agent-targeting flags  see its docs for those. One difference worth
 knowing: `skills` collects anonymous usage telemetry (disable with
 `DISABLE_TELEMETRY=1` or `DO_NOT_TRACK=1`); this repo's own
 `npx github:...` installer above makes no network call beyond fetching the
@@ -193,7 +193,7 @@ model):
 /architect-loop
 ```
 
-That loads `SKILL.md` into context. It's deliberately short — depth lives in
+That loads `SKILL.md` into context. It's deliberately short  depth lives in
 `references/`, loaded only when that specific topic comes up, so invoking
 the skill doesn't itself burn a large chunk of your budget.
 
@@ -203,33 +203,33 @@ Copy `references/project-facts.md` into your own repo (suggested path:
 `docs/PROJECT-FACTS.md`) and fill it in once: paths, ports, environment
 variables, service topology, current baseline numbers, and known gotchas.
 This is what makes dispatch prompts carry facts instead of agents spending
-their own budget rediscovering them — and it's the single highest-leverage
+their own budget rediscovering them  and it's the single highest-leverage
 file in this whole package. An architect session that skips it will still
 work; it will just cost more per dispatch.
 
 Also copy `scripts/quiet.py` somewhere on your path (or into the repo's own
-`scripts/`) if you want compressed local test/build output — see the
+`scripts/`) if you want compressed local test/build output  see the
 script's docstring for usage.
 
 ## When NOT to use this
 
 - **Tiny tasks.** A one-line fix or a single-file change doesn't need a
-  spec, a worktree, and a three-model relay — just make the edit. The loop
+  spec, a worktree, and a three-model relay  just make the edit. The loop
   pays for itself on multi-step work, not on everything.
 - **No-subagent environments.** If your setup can't dispatch background
   agents at all, the core mechanic (cold-context delegation) isn't
   available. What still transfers: the token mechanics in `SKILL.md` §3
   (targeted reads, output compression, batching, background long tasks),
-  the verification bar, and the anti-patterns catalog — all useful even
+  the verification bar, and the anti-patterns catalog  all useful even
   working solo in one context.
 - **Solo exploratory/throwaway work.** Prototyping, spike code, "let me see
-  if this is even possible" — the overhead of specs and verification bars is
+  if this is even possible"  the overhead of specs and verification bars is
   wasted on work you might delete in an hour.
 - **When you don't trust the lead model to write a precise spec.** The
   entire loop depends on step 1 (a spec precise enough that a cold-context
   agent doesn't have to guess). If the spec is vague, the dispatch will
   produce something plausible-looking but wrong, and you'll pay for the
-  redo. Garbage spec in, garbage build out — same as any delegation.
+  redo. Garbage spec in, garbage build out  same as any delegation.
 
 ## How this differs
 
@@ -237,7 +237,7 @@ Two existing tools cover related but distinct ground. Worth knowing both;
 neither does what this does, and this doesn't try to do what they do.
 
 **[caveman](https://github.com/JuliusBrussee/caveman)** compresses an
-agent's *output* — it rewrites responses to be terser (sentence fragments,
+agent's *output*  it rewrites responses to be terser (sentence fragments,
 dropped filler) while keeping code and commands byte-exact, with measured
 ~65% output-token reduction across many agents. It's a prompt-level
 technique: one model, one context, talking less. It's honest that input and
@@ -247,11 +247,11 @@ reasoning tokens are untouched, so net session savings vary.
 different layer: symbol-indexed code navigation instead of full-file reads,
 persistent cross-session memory, and a large library of Bash-output
 compactors (git, test runners, cloud CLIs). It's an MCP server with real
-benchmark numbers — a big win on single-context token efficiency, and its
+benchmark numbers  a big win on single-context token efficiency, and its
 Bash compaction and targeted-read philosophy overlap with pieces of
 `SKILL.md` §3.
 
-**architect-loop** doesn't compress a single context — it changes how many
+**architect-loop** doesn't compress a single context  it changes how many
 contexts there are and who's expensive in each. The pitch tools above
 optimize "one model doing the whole job, using fewer tokens per turn."
 This one says the lead model shouldn't be doing most of the job in the
@@ -261,7 +261,7 @@ expensive, ever-growing lead context for judgement calls only. It also ships
 something neither of the above does: a **verification discipline** (skips
 are findings, sub-green needs a proven cause, verify the verifier) and a
 **failure-mode runbook** (cap-kill parking, stale-worker blind spot, drift
-guards) distilled from operating this loop on a real production project —
+guards) distilled from operating this loop on a real production project 
 not a token-shaving trick, an operating model. You could reasonably run all
 three together: caveman/token-savior-style compression *inside* each
 dispatch this loop creates.
@@ -277,26 +277,26 @@ and anti-patterns catalog, but the core "spend cold tokens on mechanical
 work" saving shrinks.
 
 **Does this work on the API (pay-per-token) instead of a subscription?**
-Yes — arguably it's easier to see the win there, since every avoided lead
+Yes  arguably it's easier to see the win there, since every avoided lead
 token and every dispatched-to-a-cheaper-model token is a line item you can
 total up directly. The mechanics don't change; only the units the savings
 are measured in do.
 
 **Do I need all three model tiers?** No. Two tiers (a lead + one dispatch
 model doing both building and verification) still captures most of the
-benefit — the biggest single win is *not doing mechanical work in the lead
+benefit  the biggest single win is *not doing mechanical work in the lead
 context at all*, which you get with two tiers. Three tiers adds the
 false-positive discipline of a cheap, fast, independent verifier.
 
 **What if my agent runtime doesn't support background dispatch?** Then run
 the loop's spec-writing and diff-review discipline manually and sequentially
-— write the same precise spec, execute it yourself in a clean context (a new
+ write the same precise spec, execute it yourself in a clean context (a new
 chat/session rather than the same growing one), and apply the same
 verification bar before merging. You lose the parallelism and the
 cold-context cost saving, but the "spec precisely, verify honestly, never
 trust a claim you haven't checked" discipline still holds.
 
-**Is this specific to Python/JS backends?** No — the loop, the verification
+**Is this specific to Python/JS backends?** No  the loop, the verification
 bar, and the anti-patterns are stack-agnostic. `project-facts.md` and
 `quiet.py` are the only stack-flavored pieces, and both are templates meant
 to be adapted, not used verbatim.
@@ -304,8 +304,8 @@ to be adapted, not used verbatim.
 **Why is `SKILL.md` so short?** Because the skill itself has to practice
 what it preaches. A skill file that's expensive to load defeats its own
 purpose. Depth lives in `references/`, read on demand when that specific
-topic — a dispatch, a cap kill, a verification question — actually comes up.
+topic  a dispatch, a cap kill, a verification question  actually comes up.
 
 ## License
 
-MIT — see `LICENSE`.
+MIT  see `LICENSE`.
