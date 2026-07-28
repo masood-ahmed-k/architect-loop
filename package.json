@@ -1,6 +1,6 @@
 {
   "name": "architect-loop",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Token-lean architect operating discipline for Claude Code: the lead model specs and reviews, cheaper models build and verify, cutting session cost while raising the merge bar.",
   "bin": {
     "architect-loop": "scripts/install.js"
@@ -10,7 +10,10 @@
     "README.md",
     "LICENSE",
     "references/",
+    "agents/",
     "scripts/quiet.py",
+    "scripts/configure-agents.py",
+    "scripts/set-effort.py",
     "scripts/install.js"
   ],
   "keywords": [
