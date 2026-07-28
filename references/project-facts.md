@@ -14,6 +14,27 @@ this is a starting shape, not a schema.
 
 ---
 
+## Dispatch effort
+
+The effort level each dispatched role runs at. Fill this in and the architect
+stops asking — see `SKILL.md` §0a. Levels: `low` · `medium` · `high` ·
+`xhigh` · `max`.
+
+- Builder: `{{LEVEL}}` (suggested: `medium` — it executes a spec you already
+  reasoned through)
+- Verifier: `{{LEVEL}}` (suggested: `low` — it runs a checklist whose expected
+  numbers you already supplied)
+- Auditor: `{{LEVEL}}` (suggested: `high` — finding an unspecified gap is
+  judgement work, and this is the case where a cheap model at high effort
+  earns its keep)
+
+Apply with
+`python scripts/configure-agents.py --builder <level> --verifier <level>`,
+check with `--show`. The same script sets models (`--auditor-model opus`) if
+you want a role on a different tier than the default. If a level is rejected
+at dispatch time, the model does not offer it — step down one and note that
+here so nobody retries it.
+
 ## Paths
 
 - Repo root: `{{ABSOLUTE_PATH}}`

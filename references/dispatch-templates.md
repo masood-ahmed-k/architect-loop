@@ -5,6 +5,31 @@ Five templates: **build**, **independent-verify**, **targeted-fix**,
 example. Copy the template, fill every `{{SLOT}}`, delete anything that
 doesn't apply, and paste the result as the Agent prompt.
 
+## Dispatch with the agent types, not with a bare prompt
+
+Each template names the `subagent_type` to dispatch it with. Those agents live
+in this package's `agents/` directory and must be installed to
+`~/.claude/agents/` (the installer does this) before the names resolve.
+
+**This is not cosmetic.** The agent definition is the only place `effort` can
+be set — the Agent tool has no `effort` parameter — so a dispatch sent as a
+bare prompt inherits the architect's own effort level and quietly runs your
+cheap model at expensive-model effort. See `SKILL.md` §2a.
+
+It also shortens every dispatch. The standing hard rules — never push, never
+install deps, kill your own processes, commit conventionally, report exact
+numbers — now live in the agent's system prompt, so they no longer need to be
+retyped into each prompt. The templates below carry only what changes per
+dispatch. If you have **not** installed the agents, fall back to
+`subagent_type: general-purpose` with `model: sonnet` and paste the rules from
+the relevant `agents/*.md` body into the prompt yourself.
+
+One rule that frontmatter **cannot** enforce: "never push/merge." Tool
+allowlists gate tools, not shell arguments, so `git push` inside Bash stays
+reachable. It remains a prose rule in the builder's system prompt. To harden it
+structurally, add a `permissions.deny` rule such as `Bash(git push:*)` in
+`settings.json` — that is a session-wide setting, not an agent field.
+
 Placeholder legend used throughout:
 
 - `{{WORKTREE}}` — absolute path to the pre-created worktree the agent works in
@@ -16,6 +41,11 @@ Placeholder legend used throughout:
 - `{{SPEC}}` — the actual feature/task description
 - `{{ARCHITECT_DECISIONS}}` — numbered decisions that remove design freedom
   you don't want the agent taking (naming, shape of an API, where state lives)
+- `{{COMPRESSOR_CMD}}` — this repo's output-compressor invocation, if it has
+  one (e.g. `python scripts/quiet.py -l LABEL -- <command>`); delete the line
+  otherwise
+- `{{PORTS}}` — ports this dispatch is allowed to bind, so the agent knows
+  which ones to confirm free before it reports done
 
 ---
 
@@ -24,22 +54,12 @@ Placeholder legend used throughout:
 Use for: shipping a feature, a script, a doc, a refactor — anything with a
 clear spec and a worktree of its own.
 
-```
-You are a Sonnet build agent working ONLY in {{WORKTREE}} on branch {{BRANCH}}.
-Do not touch any other directory. Do not push, do not merge, do not run
-`git worktree` commands yourself.
+**Dispatch with:** `subagent_type: architect-loop-builder` (sonnet, effort
+`medium`). The hard rules live in that agent's system prompt — do not retype
+them here.
 
-HARD RULES:
-- Never install/upgrade dependencies (no npm install / pip install) unless
-  the spec explicitly says to — worktrees often share a linked dependency
-  directory and a fresh install can break every other worktree.
-- Kill any process you start (dev servers, background test runners) before
-  you finish, and confirm nothing is left listening on the ports you used.
-- Commit as you go with conventional commit messages; do not squash or
-  amend history you didn't create.
-- If something in the spec is ambiguous, make the smallest reasonable
-  decision, note it in your final report, and keep going — do not stall
-  waiting for clarification.
+```
+Work ONLY in {{WORKTREE}} on branch {{BRANCH}}.
 
 KNOWN ENVIRONMENT FACTS (do not rediscover these):
 {{KNOWN_FACTS}}
@@ -54,32 +74,19 @@ VERIFY BAR before you report done (see verification-bar.md for the general
 rules — these are the current numbers, a merge must not lower any of them):
 {{BASELINES}}
 
-Wrap every verbose command in the output compressor if the repo has one
-(`python scripts/quiet.py -l LABEL -- <command>`); otherwise summarize
-long output yourself rather than pasting it raw.
-
-REPORT FORMAT (exact numbers, not "tests pass"):
-- Commits made (hashes + one-line summaries)
-- Files touched (paths only, not diffs)
-- Each verify-bar gate: PASS/FAIL + the actual number observed
-- Any decision you made that wasn't in ARCHITECT DECISIONS
-- Anything you could not verify and why
+This repo's output compressor: {{COMPRESSOR_CMD, or delete this line}}
+Ports you may use: {{PORTS}} — confirm they are free when you finish.
 ```
+
+The report format is fixed by the agent definition, so it is not repeated
+here. If you need something beyond the standard report, add a single
+`ALSO REPORT:` line rather than restating the whole format.
 
 ### Filled example
 
 ```
-You are a Sonnet build agent working ONLY in
-C:\repo\.worktrees\rate-limit-headers on branch feat/rate-limit-headers.
-Do not touch any other directory. Do not push, do not merge, do not run
-`git worktree` commands yourself.
-
-HARD RULES:
-- Never install/upgrade dependencies unless the spec says to.
-- Kill any process you start before you finish; confirm nothing is left
-  listening on port 8010.
-- Commit as you go with conventional commit messages.
-- If ambiguous, make the smallest reasonable decision and note it.
+Work ONLY in C:\repo\.worktrees\rate-limit-headers on branch
+feat/rate-limit-headers.
 
 KNOWN ENVIRONMENT FACTS:
 - Backend venv is at backend/.venv; run pytest with
@@ -102,26 +109,25 @@ VERIFY BAR:
 ruff check clean · mypy clean · offline pytest currently 412 passed, 12
 skipped — must not drop.
 
-REPORT FORMAT:
-- Commits made (hashes + one-line summaries)
-- Files touched
-- Each gate: PASS/FAIL + observed number
-- Any decision made outside the three above
-- Anything unverified and why
+This repo's output compressor: python scripts/quiet.py -l LABEL -- <command>
+Ports you may use: 8010 — confirm it is free when you finish.
 ```
 
 ---
 
 ## 2. Independent verify
 
-Use for: a Haiku (or Sonnet, if Haiku's environment handling is unreliable
-for this stack) checklist pass against a build that just finished. Give exact
+Use for: a checklist pass against a build that just finished. Give exact
 expected numbers, not "run the tests."
 
+**Dispatch with:** `subagent_type: architect-loop-verifier` (haiku, effort
+`low`). That agent has no edit tools, so its independence is structural rather
+than a promise. If Haiku's environment handling proves unreliable for your
+stack, override the model per invocation with `model: sonnet` — the effort
+setting and the read-only tool list still apply.
+
 ```
-You are an independent verification agent. You did NOT build this code —
-verify it as a skeptical outsider would. Work in {{WORKTREE}} on branch
-{{BRANCH}}. Do not fix anything you find; report it.
+Work in {{WORKTREE}} on branch {{BRANCH}}.
 
 KNOWN ENVIRONMENT FACTS:
 {{KNOWN_FACTS}}
@@ -130,24 +136,11 @@ CHECKLIST (run each, report the exact observed number/status — not "passed"):
 1. {{GATE_1_WITH_EXPECTED_NUMBER}}
 2. {{GATE_2_WITH_EXPECTED_NUMBER}}
 3. {{GATE_N...}}
-
-RULES:
-- A skipped test is a FINDING, not a pass. Report the skip and why, if
-  discoverable.
-- If a suite is sub-green, do not recommend "land as-is" — report the exact
-  failure and whether you can tell if it's environmental (e.g., a service
-  that wasn't running) vs. a real regression.
-- Double-check your own environment setup against KNOWN ENVIRONMENT FACTS
-  before reporting a failure as a code problem — wrong request shapes, wrong
-  ports, and wrong process pools are common self-inflicted false positives.
-
-REPORT FORMAT:
-- Each checklist item: expected vs. observed, PASS/FAIL/SKIP
-- Any finding, with enough detail (file, line, exact error text) for a fix
-  agent to act without re-deriving it
-- Overall recommendation: SHIP / FIX-FIRST / UNSURE (never "land as-is" for
-  a sub-green suite — say UNSURE and hand it back instead)
 ```
+
+The skip-is-a-finding rule, the environmental-vs-regression rule, the
+self-inflicted-false-positive check, and the SHIP / FIX-FIRST / UNSURE verdict
+are all in the agent's system prompt. Do not restate them.
 
 ---
 
@@ -156,10 +149,13 @@ REPORT FORMAT:
 Use for: acting on findings from a verify pass. Scope it tightly — this is
 not a re-open-the-whole-spec dispatch.
 
+**Dispatch with:** `subagent_type: architect-loop-builder` — a fix agent is a
+builder with a narrower spec, not a separate role.
+
 ```
-You are a Sonnet fix agent working ONLY in {{WORKTREE}} on branch {{BRANCH}}.
-A verification pass found the issue(s) below. Fix ONLY these; do not refactor
-unrelated code, do not "improve while you're in there."
+Work ONLY in {{WORKTREE}} on branch {{BRANCH}}. A verification pass found the
+issue(s) below. Fix ONLY these; do not refactor unrelated code, do not
+"improve while you're in there."
 
 FINDINGS TO FIX:
 {{FINDINGS_VERBATIM_FROM_VERIFIER}}
@@ -188,6 +184,8 @@ REPORT FORMAT:
 
 Use immediately after a usage-cap notification stops an agent mid-build. See
 `cap-parking.md` for the parking runbook this template resumes from.
+
+**Dispatch with:** `subagent_type: architect-loop-builder`.
 
 ```
 An earlier agent on branch {{BRANCH}} in {{WORKTREE}} was killed mid-task by
@@ -227,10 +225,14 @@ Use for: a read-only sweep (security, dead code, a UI pass, a documentation
 audit) that reports findings without changing anything — the architect
 decides what to act on afterward.
 
+**Dispatch with:** `subagent_type: architect-loop-auditor` (sonnet, effort
+`high`). The high effort on a mid-tier model is deliberate: finding the gap
+nobody specified is judgement work, and it is the clearest case in this loop
+where cheap-model-plus-high-effort beats the reverse.
+
 ```
-You are a Sonnet audit agent. Read-only: do not edit, commit, or run anything
-destructive. Work against {{WORKTREE}} (or the primary checkout if there is
-no worktree for this).
+Work against {{WORKTREE}} (or the primary checkout if there is no worktree
+for this).
 
 SCOPE:
 {{AUDIT_SCOPE — e.g. "every button/action in the /settings UI: does it do
@@ -239,11 +241,7 @@ there a loading state"}}
 
 KNOWN ENVIRONMENT FACTS:
 {{KNOWN_FACTS}}
-
-REPORT FORMAT:
-- Findings grouped by severity (blocker / should-fix / nice-to-have)
-- For each: exact location (file:line or page/route), what's wrong, and a
-  one-line suggested fix — but do not apply it
-- An explicit "did not find an issue with" list for the areas you checked
-  and were clean, so the architect knows coverage, not just complaints
 ```
+
+The severity grouping and the "checked and clean" coverage list are in the
+agent's system prompt. Do not restate them.

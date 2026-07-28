@@ -86,3 +86,37 @@ A fresh agent that skips this step will often "helpfully" restart the
 feature from scratch, discarding correct work and burning the exact tokens
 this whole discipline exists to save. The inventory step costs a `git log`
 and a `git status` — cheap insurance against that.
+
+## 8. The window-reset resume tax
+
+Symptom: the window resets, you `--resume` the lead session, and the very
+first message eats 10-20% of the fresh 5-hour window.
+
+Cause: resuming reloads the **entire transcript** — plus the system prompt
+and every connected MCP server's tool definitions — as input to the first
+request. The prompt cache TTL (minutes to an hour) is always shorter than a
+cap wait, so none of it is cached: the whole context is re-billed as fresh
+input at the lead model's weighting. A long Opus session re-read cold is a
+five- or six-figure token bill in one message. The transcript is the tax
+base; the tax is unavoidable once you choose to resume it.
+
+Counter-moves, in order of preference:
+
+1. **Resume the work, not the transcript.** This runbook already forbids
+   re-dispatching a builder's old prompt (§7) — apply the same rule to
+   yourself. Park = §6's state write-down. Resume = a **new** session:
+   invoke the skill, read project-facts + the handoff note, continue at the
+   recorded step. Cold start costs a few thousand tokens instead of the
+   whole history.
+2. **If you intend to resume the same session, `/compact` before you
+   park** — while you still have budget. After the cap hits you cannot run
+   anything, including the compaction that would have made the resume
+   cheap.
+3. **Already resumed a fat session?** Switch to a cheap model first:
+   `/model sonnet` → `/compact` → `/model opus`. The full-context re-read
+   happens once, at Sonnet weighting, and Opus takes over a small context.
+4. **Shrink the fixed base.** Run `/context` to see how much of every
+   message is system prompt + MCP tool definitions; disable MCP servers the
+   project doesn't use. This base is re-billed on *every* cache-cold turn,
+   not just resumes — which includes any mid-session pause longer than the
+   cache TTL.
