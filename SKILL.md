@@ -25,8 +25,16 @@ and-verify cycle. So the winning move is never "do it faster inline" — it's
 1. Read this repo's project-facts file (see `references/project-facts.md` for
    the template) and any handoff/state doc. Do not re-derive facts they
    already answer — paths, baselines, env vars, service topology, gotchas.
-2. **Settle dispatch effort — once, then never again.** See §0a.
-3. Check the environment against known gotchas (services alive? stray
+2. **Agents resolve?** If `architect-loop-builder` / `-verifier` / `-auditor`
+   are missing from your available agent types but this skill's own directory
+   contains an `agents/` folder (the `skills` CLI installs the whole repo,
+   agents included), self-install once: copy `agents/architect-loop-*.md`
+   into `~/.claude/agents/`. Definitions load at session start, so they
+   resolve from the **next** session — until then use the no-agents fallback
+   in `references/dispatch-templates.md` (`subagent_type: general-purpose`,
+   explicit `model`, hard rules pasted from the agent body).
+3. **Settle dispatch effort — once, then never again.** See §0a.
+4. Check the environment against known gotchas (services alive? stray
    listeners on test ports? worktrees clean?) with ONE batched command, not an
    investigation.
 

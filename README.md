@@ -203,7 +203,7 @@ reproducible install of a tagged release instead, pin the tag (keep the
 quotes — `#` needs them in some shells):
 
 ```bash
-npx "github:masood-ahmed-k/architect-loop#v1.0.1"
+npx "github:masood-ahmed-k/architect-loop#v1.0.2"
 ```
 
 Tags are cut at commits that passed a live end-to-end install test, so the
@@ -217,9 +217,9 @@ This repo's layout — a `SKILL.md` at the repo root with valid `name` and
 `description` frontmatter — is directly compatible with
 [vercel-labs/skills](https://github.com/vercel-labs/skills), the open
 agent-skills CLI (its own docs describe root-level `SKILL.md` as one of the
-locations it discovers automatically). Verified live against this repo
-(`npx skills add masood-ahmed-k/architect-loop --list` finds it, no changes
-needed):
+locations it discovers automatically). Verified live against this repo: a
+real `skills add` run lands the full repo — `references/`, `scripts/`, and
+`agents/` included — in the skill directory, no changes needed:
 
 ```bash
 npx skills add masood-ahmed-k/architect-loop
@@ -229,11 +229,14 @@ That CLI targets 70+ agents beyond Claude Code and adds its own
 scope/agent-targeting flags — see its docs for those. Two differences worth
 knowing:
 
-- **It installs the skill, not the agents.** `~/.claude/agents/` is a Claude
-  Code-specific location outside that CLI's scope, so this path leaves effort
-  inheritance unfixed. Copy them yourself afterwards:
+- **It lands everything in one root, not two.** The CLI copies the whole repo
+  — `agents/` included — into the skill directory, but Claude Code loads
+  agent definitions only from `~/.claude/agents/`. The skill handles this
+  itself: on first invocation, §0 self-installs the agent files from its own
+  `agents/` folder (they take effect the next session). To have them active
+  immediately instead, copy them now:
   ```bash
-  cp agents/*.md ~/.claude/agents/
+  cp ~/.claude/skills/architect-loop/agents/*.md ~/.claude/agents/
   ```
 - `skills` collects anonymous usage telemetry (disable with
   `DISABLE_TELEMETRY=1` or `DO_NOT_TRACK=1`); this repo's own
