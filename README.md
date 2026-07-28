@@ -196,6 +196,21 @@ npx github:masood-ahmed-k/architect-loop --target ./skill/dir --agents-target ./
 npx github:masood-ahmed-k/architect-loop --no-agents   # skill only, not recommended
 ```
 
+### Version-pinned install
+
+The bare `github:...` form installs whatever `main` currently is. To get a
+reproducible install of a tagged release instead, pin the tag (keep the
+quotes — `#` needs them in some shells):
+
+```bash
+npx "github:masood-ahmed-k/architect-loop#v1.0.1"
+```
+
+Tags are cut at commits that passed a live end-to-end install test, so the
+pinned form is the one to use in setup scripts and docs you hand to others.
+Available tags are listed under this repo's
+[releases/tags](https://github.com/masood-ahmed-k/architect-loop/tags).
+
 ### Alternative: the `skills` CLI
 
 This repo's layout — a `SKILL.md` at the repo root with valid `name` and
