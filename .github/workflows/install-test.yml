@@ -1,0 +1,125 @@
+name: install test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  install-test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Syntax-check the installer
+        run: node --check scripts/install.js
+
+      - name: Run the installer into a scratch directory
+        run: node scripts/install.js --target ./out/skill --agents-target ./out/agents
+
+      - name: Assert the installed layout
+        shell: bash
+        run: |
+          node -e '
+          const fs = require("fs");
+          const path = require("path");
+
+          const refNames = [
+            "anti-patterns.md",
+            "cap-parking.md",
+            "dispatch-templates.md",
+            "project-facts.md",
+            "standing-orders.md",
+            "verification-bar.md",
+          ];
+          const refs = refNames.map((f) => path.join("out", "skill", "references", f));
+          const agents = ["auditor", "builder", "verifier"].map(
+            (r) => path.join("out", "agents", "architect-loop-" + r + ".md")
+          );
+          const required = [path.join("out", "skill", "SKILL.md"), ...refs, ...agents];
+
+          let failed = false;
+          for (const f of required) {
+            if (!fs.existsSync(f)) {
+              console.error("MISSING FILE: " + f);
+              failed = true;
+            }
+          }
+
+          for (const f of agents) {
+            if (!fs.existsSync(f)) continue; // already reported above
+            const text = fs.readFileSync(f, "utf8");
+            // Frontmatter is the block between the first pair of --- lines.
+            const parts = text.split(/^---\s*$/m);
+            const frontmatter = parts.length > 1 ? parts[1] : "";
+            if (!/^effort:/m.test(frontmatter)) {
+              console.error("NO effort: LINE IN FRONTMATTER: " + f);
+              failed = true;
+            }
+          }
+
+          if (failed) {
+            console.error("install layout check FAILED");
+            process.exit(1);
+          }
+          console.log("install layout OK: " + required.length + " files checked");
+          '
+
+  style-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ban em dash and section sign in all tracked text files
+        run: |
+          python3 - <<'PYEOF'
+          import subprocess
+          import sys
+
+          banned = {0x2014: "em dash", 0xA7: "section sign"}
+          skip_ext = (
+              ".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico",
+              ".pdf", ".zip", ".gz", ".tar",
+              ".woff", ".woff2", ".ttf", ".otf", ".eot",
+          )
+
+          files = subprocess.run(
+              ["git", "ls-files"], capture_output=True, text=True, check=True
+          ).stdout.splitlines()
+
+          hits = []
+          scanned = 0
+          for f in files:
+              if f.lower().endswith(skip_ext):
+                  continue
+              try:
+                  data = open(f, "rb").read()
+              except OSError:
+                  continue
+              if b"\x00" in data:
+                  continue  # binary content, skip
+              try:
+                  text = data.decode("utf-8")
+              except UnicodeDecodeError:
+                  continue
+              scanned += 1
+              for lineno, line in enumerate(text.splitlines(), 1):
+                  for cp, name in banned.items():
+                      if chr(cp) in line:
+                          hits.append(f"{f}:{lineno}: {name} (U+{cp:04X})")
+
+          if hits:
+              print("Banned characters found:")
+              print("\n".join(hits))
+              sys.exit(1)
+          print(f"style gate OK: {scanned} tracked text files scanned")
+          PYEOF

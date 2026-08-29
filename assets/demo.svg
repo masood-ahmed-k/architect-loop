@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="480" viewBox="0 0 800 480" font-family="monospace">
+  <!-- terminal window -->
+  <rect x="0" y="0" width="800" height="480" rx="12" fill="#0d1117" stroke="#30363d" stroke-width="2"/>
+  <!-- title bar -->
+  <rect x="1" y="1" width="798" height="38" rx="11" fill="#161b22"/>
+  <rect x="1" y="20" width="798" height="19" fill="#161b22"/>
+  <line x1="1" y1="39" x2="799" y2="39" stroke="#30363d" stroke-width="1"/>
+  <circle cx="24" cy="20" r="6" fill="#ff5f57"/>
+  <circle cx="44" cy="20" r="6" fill="#febc2e"/>
+  <circle cx="64" cy="20" r="6" fill="#28c840"/>
+  <text x="400" y="25" text-anchor="middle" fill="#8b949e" font-size="13">architect-loop</text>
+
+  <!-- line 1: user command, typed via expanding clip -->
+  <clipPath id="typeClip">
+    <rect x="70" y="60" width="0" height="30">
+      <animate attributeName="width" from="0" to="220" begin="0.8s" dur="1.2s" fill="freeze"/>
+    </rect>
+  </clipPath>
+  <text x="70" y="82" fill="#e6edf3" font-size="18" clip-path="url(#typeClip)">/architect-loop</text>
+  <text x="40" y="82" fill="#3fb950" font-size="18">&gt;</text>
+  <!-- cursor -->
+  <rect x="240" y="66" width="10" height="20" fill="#e6edf3" opacity="0">
+    <animate attributeName="opacity" values="0;1;1;0;0" begin="2.0s" dur="1.2s" repeatCount="3"/>
+  </rect>
+
+  <!-- line 2: architect -->
+  <g opacity="0">
+    <animate attributeName="opacity" from="0" to="1" begin="3.0s" dur="0.5s" fill="freeze"/>
+    <text x="40" y="132" fill="#bc8cff" font-size="17">ARCHITECT</text>
+    <text x="150" y="132" fill="#c9d1d9" font-size="17">writing spec...</text>
+    <text x="310" y="132" fill="#8b949e" font-size="17" opacity="0">done (2.1K tokens)
+      <animate attributeName="opacity" from="0" to="1" begin="4.6s" dur="0.4s" fill="freeze"/>
+    </text>
+  </g>
+
+  <!-- line 3: dispatch to builder -->
+  <g opacity="0">
+    <animate attributeName="opacity" from="0" to="1" begin="5.6s" dur="0.5s" fill="freeze"/>
+    <text x="40" y="182" fill="#bc8cff" font-size="17">DISPATCH</text>
+    <text x="140" y="182" fill="#8b949e" font-size="17">-&gt;</text>
+    <text x="175" y="182" fill="#79c0ff" font-size="17">sonnet builder</text>
+    <text x="340" y="182" fill="#8b949e" font-size="17">(cold context)</text>
+  </g>
+
+  <!-- line 4: builder result -->
+  <g opacity="0">
+    <animate attributeName="opacity" from="0" to="1" begin="7.4s" dur="0.5s" fill="freeze"/>
+    <text x="40" y="232" fill="#79c0ff" font-size="17">builder:</text>
+    <text x="140" y="232" fill="#c9d1d9" font-size="17">14 commits,</text>
+    <text x="272" y="232" fill="#3fb950" font-size="17">1285 tests green</text>
+  </g>
+
+  <!-- line 5: dispatch to verifier -->
+  <g opacity="0">
+    <animate attributeName="opacity" from="0" to="1" begin="9.2s" dur="0.5s" fill="freeze"/>
+    <text x="40" y="282" fill="#bc8cff" font-size="17">DISPATCH</text>
+    <text x="140" y="282" fill="#8b949e" font-size="17">-&gt;</text>
+    <text x="175" y="282" fill="#56d364" font-size="17">haiku verifier</text>
+    <text x="340" y="282" fill="#c9d1d9" font-size="17">...</text>
+    <text x="380" y="282" fill="#3fb950" font-size="17" opacity="0">0 findings
+      <animate attributeName="opacity" from="0" to="1" begin="10.6s" dur="0.4s" fill="freeze"/>
+    </text>
+  </g>
+
+  <!-- line 6: merge and cost -->
+  <g opacity="0">
+    <animate attributeName="opacity" from="0" to="1" begin="11.8s" dur="0.6s" fill="freeze"/>
+    <text x="40" y="332" fill="#bc8cff" font-size="17">ARCHITECT</text>
+    <text x="150" y="332" fill="#c9d1d9" font-size="17">reviewed 2 risky hunks, merged.</text>
+  </g>
+  <g opacity="0">
+    <animate attributeName="opacity" from="0" to="1" begin="13.0s" dur="0.6s" fill="freeze"/>
+    <text x="40" y="372" fill="#ffa657" font-size="17">Cost: mostly not architect tokens.</text>
+  </g>
+
+  <!-- final prompt with blinking cursor -->
+  <g opacity="0">
+    <animate attributeName="opacity" from="0" to="1" begin="14.2s" dur="0.4s" fill="freeze"/>
+    <text x="40" y="428" fill="#3fb950" font-size="18">&gt;</text>
+    <rect x="70" y="412" width="10" height="20" fill="#e6edf3">
+      <animate attributeName="opacity" values="1;1;0;0" begin="14.6s" dur="1.2s" repeatCount="indefinite"/>
+    </rect>
+  </g>
+</svg>

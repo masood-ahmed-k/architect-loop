@@ -9,10 +9,10 @@
  *   - the skill  -> ~/.claude/skills/architect-loop  (or --target <dir>)
  *   - the agents -> ~/.claude/agents/                (or --agents-target <dir>)
  * The agent definitions are the only place `effort` can be set per role, so
- * skipping them (--no-agents) leaves effort inheritance unfixed — see
- * SKILL.md §2a.
+ * skipping them (--no-agents) leaves effort inheritance unfixed, see
+ * SKILL.md section 2a.
  *
- * Pure Node stdlib (fs, path, os) — no dependencies, no network calls, no
+ * Pure Node stdlib (fs, path, os): no dependencies, no network calls, no
  * telemetry.
  *
  * Usage:
@@ -35,7 +35,7 @@ const SKILL_NAME = 'architect-loop';
 const PACKAGE_ROOT = path.resolve(__dirname, '..');
 
 // What actually belongs in an installed skill directory. Deliberately
-// excludes package.json / scripts/install.js / node_modules / .git — those
+// excludes package.json / scripts/install.js / node_modules / .git: those
 // are packaging artifacts, not skill content. agents/ is handled separately
 // because it installs to a different root.
 const ITEMS_TO_COPY = [
@@ -44,6 +44,7 @@ const ITEMS_TO_COPY = [
   path.join('scripts', 'quiet.py'),
   path.join('scripts', 'configure-agents.py'),
   path.join('scripts', 'set-effort.py'),
+  path.join('scripts', 'cost-report.py'),
   'README.md',
   'LICENSE',
 ];
@@ -81,7 +82,7 @@ function printHelp() {
     'Options:',
     '  --target <dir>         Install the skill into <dir> instead of ~/.claude/skills/architect-loop',
     '  --agents-target <dir>  Install the agent definitions into <dir> instead of ~/.claude/agents',
-    '  --no-agents            Skip the agent definitions (leaves effort inheritance unfixed — see SKILL.md §2a)',
+    '  --no-agents            Skip the agent definitions (leaves effort inheritance unfixed, see SKILL.md section 2a)',
     '  -h, --help              Show this help',
   ].join('\n'));
 }
@@ -132,8 +133,8 @@ function resolveAgentsTarget(explicitTarget) {
 function installAgents(agentsTarget) {
   const agentsSrc = path.join(PACKAGE_ROOT, 'agents');
   if (!fs.existsSync(agentsSrc)) {
-    console.error('warning: no agents/ directory in this package — skipping agent install.');
-    console.error('Dispatches will inherit the architect session\'s effort level (see SKILL.md §2a).');
+    console.error('warning: no agents/ directory in this package, skipping agent install.');
+    console.error('Dispatches will inherit the architect session\'s effort level (see SKILL.md section 2a).');
     return [];
   }
 
@@ -181,7 +182,7 @@ function main() {
         if (item === 'SKILL.md') {
           throw new Error(`required file missing from package: ${src}`);
         }
-        // Optional piece not present (e.g. a sparse checkout) — skip it.
+        // Optional piece not present (e.g. a sparse checkout): skip it.
         continue;
       }
       copyRecursive(src, path.join(targetBase, item));
@@ -206,7 +207,7 @@ function main() {
   if (installedAgents.length > 0) {
     console.log(`agents installed        -> ${resolveAgentsTarget(args.agentsTarget)} (${installedAgents.join(', ')})`);
   } else if (args.noAgents) {
-    console.log('agents skipped (--no-agents) — dispatches will inherit the architect session\'s effort level.');
+    console.log('agents skipped (--no-agents), dispatches will inherit the architect session\'s effort level.');
   }
   console.log('Invoke with /architect-loop at session start.');
 }

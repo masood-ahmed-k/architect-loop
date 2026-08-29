@@ -1,31 +1,31 @@
 # Verification bar
 
 The bar a change must clear before the architect merges it. It exists
-because "the agent said it's green" is not evidence — it's a claim, and
+because "the agent said it's green" is not evidence: it's a claim, and
 claims get verified.
 
 ## The never-merge-below-this bar
 
 Adapt the specific gates to your stack, but the shape is fixed:
 
-- **Static gates clean**: linter, formatter-check, type-checker — all with
+- **Static gates clean**: linter, formatter-check, type-checker, all with
   zero findings, not "only pre-existing ones."
 - **Full offline test suite** at or above the last known baseline count.
-  Never merge on "no failures" alone — compare the actual pass/skip/fail
+  Never merge on "no failures" alone: compare the actual pass/skip/fail
   counts to the baseline in your project-facts file. A suite that quietly
   lost 40 tests to a collection error still prints "no failures."
 - **Any live-dependency suite** (real database, real queue, real external
-  service) run with its actual dependencies up — not mocked, not skipped.
+  service) run with its actual dependencies up, not mocked, not skipped.
   See "skips are findings" below.
 - **Any generated-artifact drift guards** your project has (OpenAPI spec vs.
   hand-written docs, generated client types vs. the server schema, database
-  migration vs. model state) — regenerate and diff in-branch. Missing one is
+  migration vs. model state): regenerate and diff in-branch. Missing one is
   usually invisible locally and a red CI run remotely, which costs more
   round-trip time than just running the generator.
 - **End-to-end / integration tests** for anything user-facing that changed,
   run against the merged code, not an old build.
 - **After merging anything a long-running stateful service depends on**
-  (a worker, a daemon, a background processor) — restart that service onto
+  (a worker, a daemon, a background processor): restart that service onto
   the merged code and run one real check that exercises the changed path.
   See the worker-blind-spot anti-pattern below; this single step has caught
   a merge that crashed every fresh worker process while local tests stayed
@@ -47,10 +47,10 @@ as a red build until you know why.
 
 Don't write an e2e assertion that only passes because your local environment
 happens to have long-lived data (a seeded database, a cached fixture) that a
-fresh environment — or CI — won't have. Branch on the actual state
+fresh environment, or CI, won't have. Branch on the actual state
 (populated vs. empty, authenticated vs. not) and assert the real fallback
 behavior for both. An assertion that only works against your machine's
-accumulated state isn't testing the feature — it's testing your history.
+accumulated state isn't testing the feature: it's testing your history.
 
 ## Trust rules for verifier findings
 
@@ -59,14 +59,14 @@ A verifier (especially a cheap model doing checklist verification) reports
 
 1. **Re-derive the finding against the actual code or a direct check.**
    Cheap-model verifiers have produced false-positive "critical regressions"
-   from their own environment mistakes — wrong request payload shapes, wrong
+   from their own environment mistakes: wrong request payload shapes, wrong
    process pool settings, a port that was still in use from a previous run.
    A finding that doesn't reproduce when you check it directly gets
    dropped, not fixed.
 2. **Never accept "recommend land as-is" on a sub-green suite.** Either the
    verifier can point to a specific, provable environmental cause (a service
-   that wasn't running, a fixture that wasn't loaded) — in which case fix
-   the environment and re-run — or the failure is real and gets fixed. There
+   that wasn't running, a fixture that wasn't loaded): in which case fix
+   the environment and re-run, or the failure is real and gets fixed. There
    is no third option where a sub-green suite ships anyway because a model
    was optimistic about it. See `anti-patterns.md` for why this specific
    failure mode is expensive to let slide.
