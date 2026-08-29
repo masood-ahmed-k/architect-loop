@@ -34,8 +34,10 @@ inherits it. The style gate in CI enforces this for the repo itself.
 ## 0. Session start
 
 1. Read this repo's project-facts file (see `references/project-facts.md` for
-   the template) and any handoff/state doc. Do not re-derive facts they
-   already answer: paths, baselines, env vars, service topology, gotchas.
+   the template) and its session-state doc (template: `references/session-state.md`,
+   suggested path `docs/SESSION-STATE.md`). Do not re-derive facts they
+   already answer: paths, baselines, env vars, service topology, gotchas,
+   in-flight work.
    **No project-facts file at all?** Offer exactly once to auto-draft it:
    dispatch `architect-loop-auditor` (read-only) to scan the repo and draft
    `docs/PROJECT-FACTS.md` following `references/project-facts.md`, labeling
@@ -108,7 +110,8 @@ written down.
    moved; fast-forward merge; push; watch CI in the background; restart any
    stateful services onto the merged code and run one real check that
    exercises the changed layer; swap the worktree for the next unit of work;
-   update your memory/state doc. Then dispatch the next iteration.
+   rewrite the session-state doc in full (template: `references/session-state.md`).
+   Then dispatch the next iteration.
 
 ## 2. Model-role split
 
@@ -185,7 +188,8 @@ runbook; in short: stop remaining agents, kill their orphaned processes by
 port, restore any stopped services, confirm the environment is clean, and
 park. WIP survives in worktrees; resuming is a fresh dispatch whose prompt
 says "inventory the existing commits and uncommitted WIP first, absorb, do
-not redo"; never rebuild from scratch.
+not redo"; never rebuild from scratch. Parking's state write-down is the
+same session-state doc, so a resume starts by reading it.
 
 ## 6. Verification bar
 

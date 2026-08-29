@@ -71,7 +71,9 @@ baseline instead of inheriting cap-kill wreckage.
 Tell whoever is waiting (the user, or your own memory/state doc) that the
 branch is parked: which worktree, which branch, what's committed, what's
 uncommitted, and what step of the loop it died on. WIP in the worktree is
-safe: it is not lost by parking.
+safe: it is not lost by parking. Write this down in
+`references/session-state.md` (the same file the loop writes at every
+merge), so a resumed session finds it in one file read.
 
 ## 7. Resume
 

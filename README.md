@@ -375,6 +375,13 @@ the only place effort can live. It sets models too, since they are independent
 dials. It preserves existing line endings and is idempotent, so re-running it
 is free.
 
+Copy `references/session-state.md` into your own repo too (suggested path:
+`docs/SESSION-STATE.md`). Unlike project-facts, the architect maintains this
+one for you: it gets rewritten at every merge and at every usage-cap park.
+A fresh session resumes from a single file read instead of re-deriving
+branch state, in-flight work, and baseline numbers. This is the fix for
+cross-session amnesia.
+
 Also copy `scripts/quiet.py` somewhere on your path (or into the repo's own
 `scripts/`) if you want compressed local test/build output; see the
 script's docstring for usage. `scripts/cost-report.py` needs no per-project

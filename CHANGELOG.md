@@ -21,6 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Animated demo and social preview assets.
 - `docs/launch.md`: a practical distribution playbook for getting the skill
   in front of people.
+- `references/session-state.md`: cross-session memory template, written in
+  full at every merge and read at session start, so a resumed session
+  recovers state from one file instead of re-deriving it.
 
 ### Changed
 
