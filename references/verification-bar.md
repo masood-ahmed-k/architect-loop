@@ -52,6 +52,21 @@ fresh environment, or CI, won't have. Branch on the actual state
 behavior for both. An assertion that only works against your machine's
 accumulated state isn't testing the feature: it's testing your history.
 
+## The builder's report is unproven
+
+A builder's report is its own account of its own work. Hand it to the verifier
+as a list of claims to test, never as background to rely on. Two checks, and
+the second is the one that gets skipped:
+
+1. **Is each claim true?** Check it against the diff, the files, or the
+   running code. "Removed the old notice" means looking for the notice.
+2. **Is anything missing from the report?** Read the diff for changes the
+   builder never mentioned, removals above all.
+
+This has paid for itself: on a page rewrite, a verifier told to treat every
+claim as unproven found that a sentence the builder listed as removed was
+still on the page, and that four other sentences had gone without a mention.
+
 ## Trust rules for verifier findings
 
 A verifier (especially a cheap model doing checklist verification) reports

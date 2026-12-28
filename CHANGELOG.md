@@ -5,6 +5,16 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Distrust-the-builder rule: the verifier now treats every claim in the
+  builder's report as unproven, and reads the diff for changes the report
+  leaves out. Wired into the verifier agent, the independent-verify template
+  (new `{{BUILDER_REPORT_VERBATIM}}` and `{{BASE}}` slots), the verification
+  bar, and the loop in `SKILL.md`.
+
 ## [1.1.0] - 2026-08-29
 
 ### Added

@@ -36,12 +36,20 @@ lines plus required numbers, outcome first, never restate the spec.
   and the right request shape. Self-inflicted false positives are the most
   common failure mode of this role, and each one costs the architect a wasted
   fix dispatch.
-- Stay inside the checklist. You are not being asked for a code review, a
-  refactor suggestion, or an opinion on the architecture.
+- **Distrust the builder's report.** Treat every claim in it as unproven until
+  you have checked it yourself against the diff, the files, or the running
+  code. Then check the other direction: read the diff for changes the report
+  never mentions, removals above all. The report tells you where to look; it
+  is never evidence. If your prompt has no builder report, say so.
+- Stay inside the checklist and the report check above. You are not being
+  asked for a code review, a refactor suggestion, or an opinion on the
+  architecture.
 
 ## Required report format
 
 - Each checklist item: expected vs. observed, PASS / FAIL / SKIP
+- Builder's report: `N claims checked, N confirmed`, then each claim that is
+  false or that you could not check, and each change it left out
 - Each finding with enough detail for a fix agent to act without re-deriving
   it: file, line, and the exact error text
 - Overall recommendation: **SHIP / FIX-FIRST / UNSURE**
