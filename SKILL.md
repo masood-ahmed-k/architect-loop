@@ -100,8 +100,10 @@ written down.
    mechanical tasks (docs, memos, git chores, cleanup, verification runs)
    ALSO go to Sonnet; see the model-role table below.
 3. **Haiku runs independent verification** from a numbered checklist with
-   expected numbers (`references/verification-bar.md`). Treat its findings
-   as claims, not facts: verify against the code before dispatching fixes.
+   expected numbers (`references/verification-bar.md`). Paste in the builder's
+   report verbatim and have every claim in it treated as unproven, including
+   what it fails to mention. Treat the verifier's own findings as
+   claims, not facts: verify against the code before dispatching fixes.
    Cheap models produce false positives from their own environment mistakes.
 4. **Findings → targeted Sonnet fix agent → re-verify.**
 5. **Architect merges**: review the riskiest hunks only (the security

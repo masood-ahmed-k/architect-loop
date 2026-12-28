@@ -36,6 +36,9 @@ Placeholder legend used throughout:
 - `{{BRANCH}}`: the branch name inside that worktree
 - `{{BASELINES}}`: exact current numbers for every gate (test counts, lint
   status) so the agent can tell "held" from "regressed" without guessing
+- `{{BASE}}`: the commit the build branched from, so the verifier can diff the
+  whole change
+- `{{BUILDER_REPORT_VERBATIM}}`: the builder's final report, pasted unedited
 - `{{KNOWN_FACTS}}`: environment facts from your project-facts file (paths,
   ports, env vars, service topology) so the agent doesn't rediscover them
 - `{{SPEC}}`: the actual feature/task description
@@ -149,14 +152,22 @@ CHECKLIST (run each, report the exact observed number/status, not "passed"):
 2. {{GATE_2_WITH_EXPECTED_NUMBER}}
 3. {{GATE_N...}}
 
+BUILDER'S REPORT (every claim below is unproven; check each one yourself, then
+read the diff against {{BASE}} for changes it does not mention):
+{{BUILDER_REPORT_VERBATIM}}
+
 REPORT: at most 10 lines plus the required numbers. Lead with the verdict.
 Do not restate this checklist or the spec; no transcripts or pasted raw
 tool output, just the observed number/status per gate.
 ```
 
-The skip-is-a-finding rule, the environmental-vs-regression rule, the
-self-inflicted-false-positive check, and the SHIP / FIX-FIRST / UNSURE verdict
-are all in the agent's system prompt. Do not restate them.
+Paste the builder's report word for word. A summary has already dropped the
+claims worth checking, and the verifier cannot catch an omission in a report
+it never saw.
+
+The distrust-the-builder rule, the skip-is-a-finding rule, the
+environmental-vs-regression rule, the self-inflicted-false-positive check, and
+the SHIP / FIX-FIRST / UNSURE verdict are all in the agent's system prompt. Do not restate them.
 
 ---
 
